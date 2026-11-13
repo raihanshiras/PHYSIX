@@ -50,6 +50,7 @@ export default function App() {
           </div>
           <Camera onPalmChange={onPalmChange} onCameraStatusChange={onCameraStatusChange} />
           <div className="gesture-guide">
+            <p className="gesture-muted">Point only your index finger outward. An open palm or closed fist will not control the wave.</p>
             <div className="guide-heading"><span className="guide-icon">↗</span><span>HOW TO INTERACT</span></div>
             <div className="guide-row"><span className="guide-axis">X</span><p><b>Move left / right</b><small>Adjust wave frequency</small></p></div>
             <div className="guide-row"><span className="guide-axis">Y</span><p><b>Move up / down</b><small>Adjust wave amplitude</small></p></div>
