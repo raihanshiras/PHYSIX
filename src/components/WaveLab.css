@@ -17,3 +17,12 @@
 .wave-note{margin:0;padding:0 22px 18px;color:#839196;font-size:.63rem;line-height:1.65}
 @media(max-width:720px){.wave-readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.wave-readouts>div:nth-child(2){border-right:0}.wave-readouts>div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 @media(max-width:600px){.wave-heading{align-items:flex-start;flex-direction:column;padding:17px}.wave-canvas{height:230px}.wave-controls{padding:17px}.control-title{align-items:flex-start;flex-direction:column}.equation-panel{align-items:flex-start;flex-direction:column;padding:16px 17px}.equation-values{justify-content:flex-start}.wave-note{padding:0 17px 16px}.wave-readouts>div{padding:13px 14px}}
+
+.control-heading{display:grid;gap:5px}.control-heading small{color:var(--muted);font-size:.62rem;font-weight:450;letter-spacing:0}
+.gesture-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:0 12px;border:1px solid #3b494e;border-radius:7px;background:#202a30;color:#d4dfdf;font-size:.62rem;font-weight:700;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.gesture-toggle:hover{border-color:#71847f;background:#26343a}.gesture-toggle i{width:7px;height:7px;border-radius:50%;background:#7d898d}
+.gesture-toggle.is-armed{border-color:rgba(139,224,189,.42);background:rgba(139,224,189,.1);color:var(--accent)}.gesture-toggle.is-armed i{background:var(--accent);box-shadow:0 0 8px #8be0bd}
+.gesture-state{display:flex;align-items:center;gap:8px;min-height:30px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:rgba(7,12,15,.22);color:#c0cdcd;font-size:.58rem;font-weight:700;letter-spacing:.055em}
+.gesture-state small{margin-left:auto;color:var(--muted);font-size:.57rem;font-weight:450;letter-spacing:0;text-align:right}
+.gesture-state-dot{width:6px;height:6px;flex:none;border-radius:50%;background:#6f7a7e}.gesture-state-dot.is-active{background:var(--accent);box-shadow:0 0 8px #8be0bd}
+@media(max-width:600px){.control-title{align-items:stretch;flex-direction:column}.gesture-toggle{width:100%}.gesture-state{align-items:flex-start;flex-wrap:wrap}.gesture-state small{width:100%;margin-left:14px;text-align:left}}
