@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useCamera } from "./hooks/useCamera.js";
 import { useFaceLandmarker } from "./hooks/useFaceLandmarker.js";
 import { useHandLandmarker } from "./hooks/useHandLandmarker.js";
+import { useProximityEngine } from "./hooks/useProximityEngine.js";
 import "./App.css";
 
 function BrandMark() {
@@ -17,11 +18,17 @@ function App() {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const handCanvasRef = useRef(null);
+  const visionDataRef = useRef({ face: null, hands: [] });
+  const faceResultsRef = useRef(null);
+  const handResultsRef = useRef(null);
+  faceResultsRef.current = (landmarks) => { visionDataRef.current.face = landmarks; };
+  handResultsRef.current = (landmarks) => { visionDataRef.current.hands = landmarks; };
   const { status, error, start, stop } = useCamera(videoRef);
   const isActive = status === "active";
   const isStarting = status === "starting";
-  const face = useFaceLandmarker(videoRef, canvasRef, isActive);
-  const hands = useHandLandmarker(videoRef, handCanvasRef, isActive);
+  const face = useFaceLandmarker(videoRef, canvasRef, isActive, faceResultsRef);
+  const hands = useHandLandmarker(videoRef, handCanvasRef, isActive, handResultsRef);
+  const proximity = useProximityEngine(visionDataRef, isActive);
 
   const handLabel = hands.status === "loading" ? "Loading model…" : hands.status === "error" ? "Unavailable" : hands.status === "ready" ? (hands.count ? `${hands.count} ${hands.count === 1 ? "hand" : "hands"} tracked` : "Searching…") : "Off";
 
@@ -70,6 +77,16 @@ function App() {
 
               <div className="insight-card"><div className="insight-label">DETECTION ENGINE</div><div className="engine-row"><div className="engine-icon face-icon">◎</div><div className="engine-copy"><strong>Face landmarks</strong><span>{face.status === "ready" ? (face.detected ? "Face detected" : "Searching…") : face.status === "loading" ? "Loading model…" : face.status === "error" ? "Unavailable" : "Off"}</span></div><span className={"engine-badge " + (face.status === "ready" ? "engine-badge-ready" : "")}>{face.status === "ready" ? "LIVE" : face.status === "error" ? "ERROR" : face.status === "loading" ? "LOAD" : "NEXT"}</span></div><div className="engine-divider" /><div className="engine-row"><div className="engine-icon hand-icon">⌁</div><div className="engine-copy"><strong>Hand landmarks</strong><span>{handLabel}</span></div><span className={"engine-badge " + (hands.status === "ready" ? "engine-badge-ready" : "")}>{hands.status === "ready" ? "LIVE" : hands.status === "error" ? "ERROR" : hands.status === "loading" ? "LOAD" : "NEXT"}</span></div></div>
 
+              <div className="insight-card proximity-card">
+                <div className="activity-head"><div className="insight-label">HAND / FACE PROXIMITY</div><span className={"proximity-state state-" + proximity.status.toLowerCase()}>{proximity.status.replace("_", " ")}</span></div>
+                {proximity.closest ? <>
+                  <div className="proximity-primary"><strong>{proximity.closest.finger}</strong><span>closest to</span><strong>{proximity.closest.region}</strong></div>
+                  <div className="proximity-distance">{proximity.closest.distance.toFixed(2)} <span>× face width</span></div>
+                  <div className="proximity-meter"><span style={{ width: Math.max(3, Math.min(100, (1 - proximity.closest.distance / 0.7) * 100)) + "%" }} /></div>
+                  <div className="proximity-foot"><span>HAND {proximity.closest.hand}</span><span>{proximity.measurements.length} FINGERTIPS CHECKED</span></div>
+                </> : <div className="proximity-empty">{proximity.status === "NO_FACE" ? "Waiting for a face and hand landmarks." : "Face detected. Bring a fingertip into view to measure proximity."}</div>}
+                <div className="proximity-disclaimer">Experimental 2D estimate · not proof of physical contact</div>
+              </div>
               <div className="insight-card activity-card" id="activity"><div className="activity-head"><div className="insight-label">TODAY'S ACTIVITY</div><span className="activity-period">TODAY</span></div><div className="activity-empty"><div className="activity-empty-mark">{hands.count}</div><div><strong>{hands.count ? "Hands in view" : "No events yet"}</strong><span>{hands.count ? "Hand landmarks are being tracked. Face-touch events are not classified yet." : "Potential face-touch events will appear here after classification is implemented."}</span></div></div><div className="activity-footer"><span>HAND TRACKING</span><span>{hands.status === "ready" ? "LIVE · UP TO 2 HANDS" : "INITIALIZING"}</span></div></div>
             </aside>
           </section>

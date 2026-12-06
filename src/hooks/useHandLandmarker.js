@@ -51,13 +51,14 @@ function paintHands(canvas, video, hands) {
   });
 }
 
-export function useHandLandmarker(videoRef, canvasRef, enabled) {
+export function useHandLandmarker(videoRef, canvasRef, enabled, resultsRef) {
   const [engine, setEngine] = useState({ status: "idle", count: 0, error: "" });
 
   useEffect(() => {
     if (!enabled) {
       const canvas = canvasRef.current;
       if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+      if (resultsRef?.current) resultsRef.current([]);
       setEngine({ status: "idle", count: 0, error: "" });
       return undefined;
     }
@@ -95,6 +96,7 @@ export function useHandLandmarker(videoRef, canvasRef, enabled) {
         try {
           const result = landmarker.detectForVideo(video, now);
           const hands = result.landmarks ?? [];
+          if (resultsRef?.current) resultsRef.current(hands);
           paintHands(canvasRef.current, video, hands);
           setEngine(current => current.count === hands.length ? current : { ...current, count: hands.length });
         } catch (error) {
@@ -112,10 +114,11 @@ export function useHandLandmarker(videoRef, canvasRef, enabled) {
       cancelled = true;
       cancelAnimationFrame(animationFrame);
       landmarker?.close();
+      if (resultsRef?.current) resultsRef.current([]);
       const canvas = canvasRef.current;
       if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     };
-  }, [enabled, videoRef, canvasRef]);
+  }, [enabled, videoRef, canvasRef, resultsRef]);
 
   return engine;
 }

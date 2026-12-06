@@ -29,12 +29,13 @@ function paintLandmarks(canvas, video, landmarks) {
   }
 }
 
-export function useFaceLandmarker(videoRef, canvasRef, enabled) {
+export function useFaceLandmarker(videoRef, canvasRef, enabled, resultsRef) {
   const [engine, setEngine] = useState({ status: "idle", detected: false, error: "" });
   useEffect(() => {
     if (!enabled) {
       const canvas = canvasRef.current;
       if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+      if (resultsRef?.current) resultsRef.current(null);
       setEngine({ status: "idle", detected: false, error: "" });
       return undefined;
     }
@@ -65,6 +66,7 @@ export function useFaceLandmarker(videoRef, canvasRef, enabled) {
           const landmarks = result.faceLandmarks?.[0] ?? null;
           paintLandmarks(canvasRef.current, video, landmarks);
           const detected = Boolean(landmarks);
+          if (resultsRef?.current) resultsRef.current(landmarks);
           setEngine(current => current.detected === detected ? current : { ...current, detected });
         } catch (error) {
           setEngine({ status: "error", detected: false, error: error?.message || "Face detection stopped unexpectedly." });
@@ -78,9 +80,10 @@ export function useFaceLandmarker(videoRef, canvasRef, enabled) {
       cancelled = true;
       cancelAnimationFrame(animationFrame);
       landmarker?.close();
+      if (resultsRef?.current) resultsRef.current(null);
       const canvas = canvasRef.current;
       if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     };
-  }, [enabled, videoRef, canvasRef]);
+  }, [enabled, videoRef, canvasRef, resultsRef]);
   return engine;
 }

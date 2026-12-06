@@ -2,7 +2,7 @@
 
 **Mindful by design.** Habitat is a local-first web and desktop application concept that helps users become more aware of unconscious face-touching.
 
-## Current milestone: Face + Hand Landmarkers
+## Current milestone: Face + Hand Landmarkers + Proximity Engine
 
 - Explicit camera start and stop controls
 - On-device MediaPipe Face Landmarker inference
@@ -12,9 +12,13 @@
 - GPU initialization with CPU fallback for both models
 - Controlled inference cadence (face: 15 FPS target; hands: 12 FPS target)
 - Camera/model cleanup when monitoring stops
+- Fingertip-to-facial-region proximity measurements normalized by face width
+- Five fingertip landmarks checked against forehead, nose, cheeks, and chin regions
+- Proximity bands: SAFE, APPROACHING, NEAR_FACE, VERY_NEAR
+- No face-touch alerts or event classification yet
 - No video recording, upload, or cloud processing
 
-This milestone tracks face and hand landmarks independently. It does **not** yet classify face-touch events or prove physical skin contact.
+The proximity engine estimates 2D fingertip-to-face-region distances and normalizes them by face width. Its initial thresholds are heuristic starting points that require real-world calibration. It does **not** classify face-touch events or prove physical skin contact. A fingertip can appear close in the image while being physically in front of or behind the face.
 
 ## Stack
 
@@ -51,7 +55,7 @@ npm run preview
 1. Camera lifecycle and permission handling — complete
 2. Face Landmarker — complete
 3. Hand Landmarker — complete
-4. Face-region mapping and hand-to-face proximity
+4. Face-region mapping and hand-to-face proximity — implemented, experimental
 5. Temporal validation and gentle visual alerts
 6. Local event history
 7. Tauri desktop packaging
