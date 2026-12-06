@@ -8,3 +8,4 @@ dist
 public/mediapipe/wasm/
 src-tauri/target/
 src-tauri/gen/
+public/models/face_landmarker.task

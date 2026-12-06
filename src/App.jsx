@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { useCamera } from "./hooks/useCamera.js";
+import { useFaceLandmarker } from "./hooks/useFaceLandmarker.js";
 import "./App.css";
 
 function BrandMark() {
@@ -16,9 +17,11 @@ function ShieldGlyph() {
 
 function App() {
   const videoRef = useRef(null);
+  const canvasRef = useRef(null);
   const { status, error, start, stop } = useCamera(videoRef);
   const isActive = status === "active";
   const isStarting = status === "starting";
+  const face = useFaceLandmarker(videoRef, canvasRef, isActive);
 
   return (
     <div className="app-shell">
@@ -45,22 +48,23 @@ function App() {
                 <div className="camera-topline"><div className="camera-source"><span className="source-indicator" /> FRONT CAMERA <span className="source-divider">/</span> DEVICE INPUT</div><div className="camera-resolution">{isActive ? "LIVE FEED" : "NO SIGNAL"}</div></div>
                 <div className="camera-stage">
                   <video ref={videoRef} className={"camera-video " + (isActive ? "visible" : "")} autoPlay playsInline muted />
+                  <canvas ref={canvasRef} className={"face-landmark-canvas " + (isActive && face.status === "ready" ? "visible" : "")} aria-hidden="true" />
                   {!isActive && <div className="camera-placeholder"><div className="placeholder-orbit orbit-one" /><div className="placeholder-orbit orbit-two" /><div className="placeholder-icon"><CameraGlyph /></div><div className="placeholder-title">{isStarting ? "Connecting to camera" : "Your camera, when you're ready."}</div><div className="placeholder-copy">{isStarting ? "Waiting for device permission…" : "Start a private session. Nothing is recorded or uploaded."}</div></div>}
-                  {isActive && <div className="camera-overlay" aria-hidden="true"><span className="corner corner-tl" /><span className="corner corner-tr" /><span className="corner corner-bl" /><span className="corner corner-br" /><span className="scan-label">INPUT READY · DETECTION NOT STARTED</span></div>}
+                  {isActive && <div className="camera-overlay" aria-hidden="true"><span className="corner corner-tl" /><span className="corner corner-tr" /><span className="corner corner-bl" /><span className="corner corner-br" /><span className="scan-label">{face.status === "loading" ? "LOADING FACE MODEL" : face.status === "error" ? "FACE MODEL ERROR" : face.detected ? "FACE DETECTED" : "SEARCHING FOR FACE"}</span></div>}
                   <div className="camera-local-tag"><ShieldGlyph /> ON-DEVICE ONLY</div>
                 </div>
                 <div className="camera-controls"><div className="camera-control-note"><span className={"control-state-dot " + (isActive ? "control-state-on" : "")} /><span>{isActive ? "Camera stream is running locally" : "Camera is off"}</span></div>{isActive ? <button className="primary-button stop-button" onClick={stop} type="button"><span className="stop-square" /> Stop camera</button> : <button className="primary-button" onClick={start} disabled={isStarting} type="button"><CameraGlyph /> {isStarting ? "Starting camera…" : "Start camera"}</button>}</div>
                 {error && <div className="camera-error" role="alert"><strong>Camera unavailable</strong><span>{error}</span></div>}
               </div>
 
-              <div className="notice-row"><div className="notice-icon"><ShieldGlyph /></div><p><strong>Your privacy comes first.</strong> Habitat only accesses your camera after you start it. This first build does not record, store, or transmit video.</p></div>
+              <div className="notice-row"><div className="notice-icon"><ShieldGlyph /></div><p><strong>Your privacy comes first.</strong> Habitat only accesses your camera after you start it. Face landmark inference runs locally. Video is not recorded, stored, or transmitted.</p></div>
             </div>
 
             <aside className="insights-column">
               <div className="section-heading side-heading"><div><div className="section-kicker">02 / SESSION</div><h2>At a glance</h2></div></div>
-              <div className="insight-card session-card"><div className="insight-card-top"><span className="insight-label">MONITORING STATUS</span><span className="tiny-ring" /></div><div className="session-status">{isActive ? "Camera ready" : "Not started"}</div><p className="insight-description">{isActive ? "Your camera is connected. Detection will be added in the next milestone." : "Start your camera when you're ready to begin."}</p><div className="session-progress"><span style={{ width: isActive ? "35%" : "0%" }} /></div><div className="progress-caption"><span>SETUP</span><span>{isActive ? "1 OF 3" : "NOT STARTED"}</span></div></div>
+              <div className="insight-card session-card"><div className="insight-card-top"><span className="insight-label">MONITORING STATUS</span><span className="tiny-ring" /></div><div className="session-status">{!isActive ? "Not started" : face.status === "loading" ? "Loading model" : face.status === "error" ? "Face engine error" : face.detected ? "Face detected" : "Looking for face"}</div><p className="insight-description">{isActive ? (face.status === "error" ? face.error : face.detected ? "Face landmarks are being tracked locally." : face.status === "ready" ? "Face engine is active and searching for a face." : "Loading the on-device face model…") : "Start your camera when you're ready to begin."}</p><div className="session-progress"><span style={{ width: !isActive ? "0%" : face.status === "ready" ? "65%" : "35%" }} /></div><div className="progress-caption"><span>SETUP</span><span>{!isActive ? "NOT STARTED" : face.status === "ready" ? "2 OF 3" : "1 OF 3"}</span></div></div>
 
-              <div className="insight-card"><div className="insight-label">DETECTION ENGINE</div><div className="engine-row"><div className="engine-icon face-icon">◎</div><div className="engine-copy"><strong>Face landmarks</strong><span>Not initialized</span></div><span className="engine-badge">NEXT</span></div><div className="engine-divider" /><div className="engine-row"><div className="engine-icon hand-icon">⌁</div><div className="engine-copy"><strong>Hand landmarks</strong><span>Not initialized</span></div><span className="engine-badge">NEXT</span></div></div>
+              <div className="insight-card"><div className="insight-label">DETECTION ENGINE</div><div className="engine-row"><div className="engine-icon face-icon">◎</div><div className="engine-copy"><strong>Face landmarks</strong><span>{face.status === "ready" ? (face.detected ? "Face detected" : "Searching…") : face.status === "loading" ? "Loading model…" : face.status === "error" ? "Unavailable" : "Off"}</span></div><span className={"engine-badge " + (face.status === "ready" ? "engine-badge-ready" : "")}>{face.status === "ready" ? "LIVE" : face.status === "error" ? "ERROR" : face.status === "loading" ? "LOAD" : "NEXT"}</span></div><div className="engine-divider" /><div className="engine-row"><div className="engine-icon hand-icon">⌁</div><div className="engine-copy"><strong>Hand landmarks</strong><span>Not initialized</span></div><span className="engine-badge">NEXT</span></div></div>
 
               <div className="insight-card activity-card" id="activity"><div className="activity-head"><div className="insight-label">TODAY'S ACTIVITY</div><span className="activity-period">TODAY</span></div><div className="activity-empty"><div className="activity-empty-mark">0</div><div><strong>No events yet</strong><span>Potential face-touch events will appear here after detection is implemented.</span></div></div><div className="activity-footer"><span>EVENT HISTORY</span><span>COMING NEXT</span></div></div>
             </aside>
