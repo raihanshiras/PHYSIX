@@ -6,24 +6,51 @@ const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const source = resolve(projectRoot, "node_modules/@mediapipe/tasks-vision/wasm");
 const destination = resolve(projectRoot, "public/mediapipe/wasm");
 const modelDirectory = resolve(projectRoot, "public/models");
-const faceModel = resolve(modelDirectory, "face_landmarker.task");
-const faceModelUrl = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const models = [
+  {
+    file: "face_landmarker.task",
+    url: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+    label: "Face Landmarker",
+  },
+  {
+    file: "hand_landmarker.task",
+    url: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+    label: "Hand Landmarker",
+  },
+];
 
-if (!existsSync(source)) { console.error("MediaPipe WASM assets were not found. Run npm install first."); process.exit(1); }
+if (!existsSync(source)) {
+  console.error("MediaPipe WASM assets were not found. Run npm install first.");
+  process.exit(1);
+}
 mkdirSync(dirname(destination), { recursive: true });
 rmSync(destination, { recursive: true, force: true });
 cpSync(source, destination, { recursive: true });
 
-const requiredFiles = ["vision_wasm_internal.js", "vision_wasm_internal.wasm", "vision_wasm_nosimd_internal.js", "vision_wasm_nosimd_internal.wasm"];
-for (const file of requiredFiles) { if (!existsSync(resolve(destination, file))) { console.error("Expected MediaPipe runtime file is missing: " + file); process.exit(1); } }
+const requiredFiles = [
+  "vision_wasm_internal.js",
+  "vision_wasm_internal.wasm",
+  "vision_wasm_nosimd_internal.js",
+  "vision_wasm_nosimd_internal.wasm",
+];
+for (const file of requiredFiles) {
+  if (!existsSync(resolve(destination, file))) {
+    console.error("Expected MediaPipe runtime file is missing: " + file);
+    process.exit(1);
+  }
+}
 
 mkdirSync(modelDirectory, { recursive: true });
-if (!existsSync(faceModel)) {
-  console.log("Downloading the MediaPipe Face Landmarker model...");
-  const response = await fetch(faceModelUrl);
-  if (!response.ok) throw new Error("Face model download failed: HTTP " + response.status);
-  const model = Buffer.from(await response.arrayBuffer());
-  if (model.byteLength < 1000000) throw new Error("Downloaded face model is unexpectedly small; refusing to save it.");
-  writeFileSync(faceModel, model);
+for (const model of models) {
+  const modelPath = resolve(modelDirectory, model.file);
+  if (existsSync(modelPath)) continue;
+  console.log(`Downloading the ${model.label} model...`);
+  const response = await fetch(model.url);
+  if (!response.ok) throw new Error(`${model.label} download failed: HTTP ${response.status}`);
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.byteLength < 1000000) {
+    throw new Error(`Downloaded ${model.label} model is unexpectedly small; refusing to save it.`);
+  }
+  writeFileSync(modelPath, bytes);
 }
-console.log("MediaPipe WASM runtime and Face Landmarker model are ready.");
+console.log("MediaPipe WASM runtime and vision models are ready.");

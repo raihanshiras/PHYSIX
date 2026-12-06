@@ -2,17 +2,19 @@
 
 **Mindful by design.** Habitat is a local-first web and desktop application concept that helps users become more aware of unconscious face-touching.
 
-## Current milestone: Face Landmarker
+## Current milestone: Face + Hand Landmarkers
 
 - Explicit camera start and stop controls
 - On-device MediaPipe Face Landmarker inference
-- Face bounding overlay and sampled landmark points
-- GPU initialization with CPU fallback
-- Controlled inference cadence (15 FPS target)
+- On-device MediaPipe Hand Landmarker inference for up to two hands
+- Face bounding overlay and sampled facial landmark points
+- Hand skeleton overlay with 21 landmarks per detected hand
+- GPU initialization with CPU fallback for both models
+- Controlled inference cadence (face: 15 FPS target; hands: 12 FPS target)
 - Camera/model cleanup when monitoring stops
 - No video recording, upload, or cloud processing
 
-Hand tracking and face-touch classification are not implemented yet. A face detected by this milestone is not a face-touch event.
+This milestone tracks face and hand landmarks independently. It does **not** yet classify face-touch events or prove physical skin contact.
 
 ## Stack
 
@@ -28,7 +30,7 @@ npm install
 npm run dev
 ```
 
-The preparation script copies MediaPipe WASM assets locally and downloads the Face Landmarker model into `public/models` if it is not already present. Camera access requires localhost or HTTPS and explicit browser permission.
+The preparation script copies MediaPipe WASM assets locally and downloads the Face and Hand Landmarker models into `public/models` if they are not already present. Camera access requires localhost or HTTPS and explicit browser permission. The first setup needs internet access to fetch the model files; inference subsequently runs locally.
 
 ## Production build
 
@@ -41,14 +43,14 @@ npm run preview
 
 - Camera access starts only after the user presses **Start camera**.
 - Video frames are processed in the browser and are not uploaded or recorded.
-- The model is downloaded once during setup; inference itself runs locally.
-- Stopping the camera also stops the face inference loop and closes the model.
+- Models are downloaded during setup; inference itself runs locally.
+- Stopping the camera stops both inference loops and closes both model instances.
 
 ## Roadmap
 
 1. Camera lifecycle and permission handling — complete
-2. Face Landmarker — current
-3. Hand Landmarker
+2. Face Landmarker — complete
+3. Hand Landmarker — complete
 4. Face-region mapping and hand-to-face proximity
 5. Temporal validation and gentle visual alerts
 6. Local event history
