@@ -1,68 +1,75 @@
-import { useCallback, useState } from "react";
-import Camera from "./components/Camera";
-import WaveLab from "./components/WaveLab";
+import { useRef } from "react";
+import { useCamera } from "./hooks/useCamera.js";
 import "./App.css";
 
-export default function App() {
-  const [palm, setPalm] = useState(null);
-  const [cameraActive, setCameraActive] = useState(false);
-  const onPalmChange = useCallback((point) => setPalm(point), []);
-  const onCameraStatusChange = useCallback((active) => setCameraActive(active), []);
+function BrandMark() {
+  return <div className="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 23V9h4.5v5.1c1.3-3.1 3.7-5.1 7.4-5.1 5 0 7.1 3.1 7.1 8v6h-4.5v-5.7c0-3.1-1.2-4.7-3.8-4.7-3.1 0-6.2 2.4-6.2 6.3V23H7Z" fill="currentColor"/><circle cx="24.8" cy="7.2" r="2.2" fill="currentColor"/></svg></div>;
+}
+
+function CameraGlyph() {
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h7A2.5 2.5 0 0 1 16 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 4 16.5v-9Z" stroke="currentColor" strokeWidth="1.6"/><path d="m16 9 4-2v10l-4-2" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/></svg>;
+}
+
+function ShieldGlyph() {
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 19 6v5.3c0 4.3-2.8 7.6-7 9.2-4.2-1.6-7-4.9-7-9.2V6l7-2.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>;
+}
+
+function App() {
+  const videoRef = useRef(null);
+  const { status, error, start, stop } = useCamera(videoRef);
+  const isActive = status === "active";
+  const isStarting = status === "starting";
 
   return (
-    <main className="app-shell">
-      <header className="app-header">
-        <a className="brand" href="/" aria-label="PHYSIX home">
-          <span className="brand-mark">P</span>
-          <span>PHYSIX<span className="brand-period">.</span></span>
-        </a>
-        <div className="header-meta">
-          <span className="header-label">INTERACTIVE PHYSICS LABORATORY</span>
-          <span className="header-version">BROWSER EXPERIMENTS <i /> 01</span>
-        </div>
-      </header>
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand-lockup"><BrandMark /><div><div className="brand-name">habitat<span>.</span></div><div className="brand-caption">MINDFUL BY DESIGN</div></div></div>
+        <div className="sidebar-section-label">WORKSPACE</div>
+        <nav className="side-nav" aria-label="Main navigation">
+          <a className="nav-item active" href="#monitor"><span className="nav-icon"><CameraGlyph /></span><span>Monitor</span><span className="nav-indicator" /></a>
+          <a className="nav-item disabled" href="#activity" aria-disabled="true" title="Available in a future update"><span className="nav-icon"><span className="activity-glyph">⌁</span></span><span>Activity</span><span className="nav-soon">SOON</span></a>
+        </nav>
+        <div className="sidebar-bottom"><div className="privacy-mini-icon"><ShieldGlyph /></div><div><div className="privacy-mini-title">Your space stays yours.</div><div className="privacy-mini-copy">Camera processing stays on this device.</div></div></div>
+      </aside>
 
-      <section className="intro">
-        <div className="intro-copy-block">
-          <p className="eyebrow"><span className="eyebrow-line" /> EXPERIMENT 01 <span>/</span> WAVE MECHANICS</p>
-          <h1>Make the invisible<br /><span>move.</span></h1>
-          <p className="intro-copy">
-            Explore a travelling wave with your hands. Change its amplitude and frequency,
-            then watch the physics respond in real time.
-          </p>
-        </div>
-        <div className="intro-index" aria-hidden="true">
-          <span>PHYSICS / 001</span>
-          <strong>WAVE<br />MOTION</strong>
-          <span>INTERACTIVE STUDY</span>
-        </div>
-      </section>
+      <main className="main-area" id="monitor">
+        <header className="topbar"><div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-slash">/</span><strong>Monitor</strong></div><div className="topbar-right"><span className="local-pill"><span className="local-dot" /> LOCAL SESSION</span><div className="avatar">H</div></div></header>
+        <div className="page-content">
+          <section className="page-heading"><div><div className="eyebrow">YOUR PERSONAL AWARENESS SPACE</div><h1>A little more <em>aware.</em></h1><p className="page-subtitle">Build awareness of the small habits that happen without thinking.</p></div><div className="date-note"><span className="date-note-dot" /> PRIVATE BY DEFAULT</div></section>
 
-      <div className="section-rule"><span>THE LABORATORY</span><span>01 — 02</span></div>
-      <section className="experiment-layout" aria-label="Wave mechanics experiment">
-        <div className="experiment-main">
-          <WaveLab palm={palm} cameraActive={cameraActive} />
-        </div>
-        <aside className="experiment-side">
-          <div className="side-heading">
-            <div><span className="side-kicker">INPUT SOURCE</span><strong>Gesture tracking</strong></div>
-            <span className={cameraActive ? "connection-pill is-connected" : "connection-pill"}><i />{cameraActive ? "CONNECTED" : "STANDBY"}</span>
-          </div>
-          <Camera onPalmChange={onPalmChange} onCameraStatusChange={onCameraStatusChange} />
-          <div className="gesture-guide">
-            <p className="gesture-muted">Point only your index finger outward. An open palm or closed fist will not control the wave.</p>
-            <div className="guide-heading"><span className="guide-icon">↗</span><span>HOW TO INTERACT</span></div>
-            <div className="guide-row"><span className="guide-axis">X</span><p><b>Move left / right</b><small>Adjust wave frequency</small></p></div>
-            <div className="guide-row"><span className="guide-axis">Y</span><p><b>Move up / down</b><small>Adjust wave amplitude</small></p></div>
-            <p className="gesture-muted">Move in one direction at a time. You can always use the sliders for precise control.</p>
-          </div>
-        </aside>
-      </section>
+          <section className="monitor-layout">
+            <div className="camera-column">
+              <div className="section-heading"><div><div className="section-kicker">01 / LIVE INPUT</div><h2>Camera monitor</h2></div><div className={"status-pill " + (isActive ? "status-live" : "status-idle")}><span className="status-dot" />{isActive ? "CAMERA ACTIVE" : isStarting ? "CONNECTING" : "STANDBY"}</div></div>
 
-      <footer className="app-footer">
-        <span>PHYSIX <i /> AN INTERACTIVE LEARNING PROJECT</span>
-        <span>WAVE SPEED <b>2.0 M/S</b></span>
-      </footer>
-    </main>
+              <div className={"camera-card " + (isActive ? "camera-card-active" : "")}>
+                <div className="camera-topline"><div className="camera-source"><span className="source-indicator" /> FRONT CAMERA <span className="source-divider">/</span> DEVICE INPUT</div><div className="camera-resolution">{isActive ? "LIVE FEED" : "NO SIGNAL"}</div></div>
+                <div className="camera-stage">
+                  <video ref={videoRef} className={"camera-video " + (isActive ? "visible" : "")} autoPlay playsInline muted />
+                  {!isActive && <div className="camera-placeholder"><div className="placeholder-orbit orbit-one" /><div className="placeholder-orbit orbit-two" /><div className="placeholder-icon"><CameraGlyph /></div><div className="placeholder-title">{isStarting ? "Connecting to camera" : "Your camera, when you're ready."}</div><div className="placeholder-copy">{isStarting ? "Waiting for device permission…" : "Start a private session. Nothing is recorded or uploaded."}</div></div>}
+                  {isActive && <div className="camera-overlay" aria-hidden="true"><span className="corner corner-tl" /><span className="corner corner-tr" /><span className="corner corner-bl" /><span className="corner corner-br" /><span className="scan-label">INPUT READY · DETECTION NOT STARTED</span></div>}
+                  <div className="camera-local-tag"><ShieldGlyph /> ON-DEVICE ONLY</div>
+                </div>
+                <div className="camera-controls"><div className="camera-control-note"><span className={"control-state-dot " + (isActive ? "control-state-on" : "")} /><span>{isActive ? "Camera stream is running locally" : "Camera is off"}</span></div>{isActive ? <button className="primary-button stop-button" onClick={stop} type="button"><span className="stop-square" /> Stop camera</button> : <button className="primary-button" onClick={start} disabled={isStarting} type="button"><CameraGlyph /> {isStarting ? "Starting camera…" : "Start camera"}</button>}</div>
+                {error && <div className="camera-error" role="alert"><strong>Camera unavailable</strong><span>{error}</span></div>}
+              </div>
+
+              <div className="notice-row"><div className="notice-icon"><ShieldGlyph /></div><p><strong>Your privacy comes first.</strong> Habitat only accesses your camera after you start it. This first build does not record, store, or transmit video.</p></div>
+            </div>
+
+            <aside className="insights-column">
+              <div className="section-heading side-heading"><div><div className="section-kicker">02 / SESSION</div><h2>At a glance</h2></div></div>
+              <div className="insight-card session-card"><div className="insight-card-top"><span className="insight-label">MONITORING STATUS</span><span className="tiny-ring" /></div><div className="session-status">{isActive ? "Camera ready" : "Not started"}</div><p className="insight-description">{isActive ? "Your camera is connected. Detection will be added in the next milestone." : "Start your camera when you're ready to begin."}</p><div className="session-progress"><span style={{ width: isActive ? "35%" : "0%" }} /></div><div className="progress-caption"><span>SETUP</span><span>{isActive ? "1 OF 3" : "NOT STARTED"}</span></div></div>
+
+              <div className="insight-card"><div className="insight-label">DETECTION ENGINE</div><div className="engine-row"><div className="engine-icon face-icon">◎</div><div className="engine-copy"><strong>Face landmarks</strong><span>Not initialized</span></div><span className="engine-badge">NEXT</span></div><div className="engine-divider" /><div className="engine-row"><div className="engine-icon hand-icon">⌁</div><div className="engine-copy"><strong>Hand landmarks</strong><span>Not initialized</span></div><span className="engine-badge">NEXT</span></div></div>
+
+              <div className="insight-card activity-card" id="activity"><div className="activity-head"><div className="insight-label">TODAY'S ACTIVITY</div><span className="activity-period">TODAY</span></div><div className="activity-empty"><div className="activity-empty-mark">0</div><div><strong>No events yet</strong><span>Potential face-touch events will appear here after detection is implemented.</span></div></div><div className="activity-footer"><span>EVENT HISTORY</span><span>COMING NEXT</span></div></div>
+            </aside>
+          </section>
+          <footer className="page-footer"><span>HABITAT <b>·</b> EARLY ACCESS BUILD</span><span>MADE FOR A MORE MINDFUL EVERYDAY <span className="footer-spark">✳</span></span></footer>
+        </div>
+      </main>
+    </div>
   );
 }
+
+export default App;
