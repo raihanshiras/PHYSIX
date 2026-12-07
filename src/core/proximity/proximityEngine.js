@@ -1,9 +1,11 @@
 const FACE_REGION_LANDMARKS = {
   forehead: [10],
   nose: [1, 6],
-  "left cheek": [205, 50, 117],
-  "right cheek": [425, 280, 346],
-  chin: [152],
+  // The video frame sent to MediaPipe is unmirrored; the preview is mirrored in CSS.
+  // These landmark groups therefore appear on the opposite screen side from the
+  // user's anatomical left/right. Keep the labels aligned with the mirrored preview.
+  "left cheek": [425, 280, 346],
+  "right cheek": [205, 50, 117],
 };
 const FINGERTIPS = [
   { name: "thumb", index: 4 },
