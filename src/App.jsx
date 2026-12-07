@@ -86,8 +86,27 @@ function App() {
                   <div className="proximity-foot"><span>HAND {proximity.closest.hand}</span><span>{proximity.measurements.length} FINGERTIPS CHECKED</span></div>
                 </> : <div className="proximity-empty">{proximity.status === "NO_FACE" ? "Waiting for a face and hand landmarks." : "Face detected. Bring a fingertip into view to measure proximity."}</div>}
                 <div className="proximity-disclaimer">Experimental 2D estimate · not proof of physical contact</div>
+                {proximity.detection.alertVisible && proximity.detection.latestEvent && <div className="potential-touch-alert" role="alert">
+                  <strong>Potential face touch detected</strong>
+                  <span>{proximity.detection.latestEvent.finger} finger · {proximity.detection.latestEvent.region} · hand {proximity.detection.latestEvent.hand}</span>
+                  <small>Close proximity was sustained. This is an estimate, not confirmed skin contact.</small>
+                </div>}
+                <div className="validation-panel" aria-live="polite">
+                  <div className="validation-heading">
+                    <span className="insight-label">TEMPORAL VALIDATION</span>
+                    <span className={"validation-phase phase-" + proximity.detection.phase.toLowerCase()}>{proximity.detection.phase.replace("_", " ")}</span>
+                  </div>
+                  {proximity.detection.phase === "VALIDATING" || proximity.detection.phase === "COOLDOWN" ? <>
+                    <div className="validation-track"><span style={{ width: proximity.detection.progress + "%" }} /></div>
+                    <div className="validation-caption">
+                      <span>{proximity.detection.phase === "VALIDATING" ? "Checking sustained proximity" : "Cooldown · validation continues"}</span>
+                      <span>{Math.min(100, Math.round(proximity.detection.progress))}%</span>
+                    </div>
+                  </> : <div className="validation-hint">{proximity.detection.phase === "ALERT" ? "Potential touch latched. Move your hand away to re-arm detection." : "A sustained close approach is required before an alert appears."}</div>}
+                  <div className="validation-foot">450 ms confirmation · 3 s alert cooldown</div>
+                </div>
               </div>
-              <div className="insight-card activity-card" id="activity"><div className="activity-head"><div className="insight-label">TODAY'S ACTIVITY</div><span className="activity-period">TODAY</span></div><div className="activity-empty"><div className="activity-empty-mark">{hands.count}</div><div><strong>{hands.count ? "Hands in view" : "No events yet"}</strong><span>{hands.count ? "Hand landmarks are being tracked. Face-touch events are not classified yet." : "Potential face-touch events will appear here after classification is implemented."}</span></div></div><div className="activity-footer"><span>HAND TRACKING</span><span>{hands.status === "ready" ? "LIVE · UP TO 2 HANDS" : "INITIALIZING"}</span></div></div>
+              <div className="insight-card activity-card" id="activity"><div className="activity-head"><div className="insight-label">TODAY'S ACTIVITY</div><span className="activity-period">TODAY</span></div><div className="activity-empty"><div className="activity-empty-mark">{proximity.detection.eventCount}</div><div><strong>{proximity.detection.eventCount ? "Potential touches detected" : "No potential touches yet"}</strong><span>{proximity.detection.eventCount ? "Events validated during this camera session. They are not saved after the session ends." : "Habitat waits for sustained close proximity before showing a visual alert."}</span></div></div><div className="activity-footer"><span>SESSION EVENTS</span><span>{hands.status === "ready" ? "LIVE · UP TO 2 HANDS" : "INITIALIZING"}</span></div></div>
             </aside>
           </section>
           <footer className="page-footer"><span>HABITAT <b>·</b> EARLY ACCESS BUILD</span><span>MADE FOR A MORE MINDFUL EVERYDAY <span className="footer-spark">✳</span></span></footer>
