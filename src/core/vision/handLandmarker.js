@@ -14,15 +14,20 @@ async function createWithDelegate(vision, delegate) {
   });
 }
 
-export async function createHandLandmarker() {
+// GPU is used initially; the hook can explicitly request CPU if GPU inference
+// throws during a live session, rather than leaving the detector permanently stopped.
+export async function createHandLandmarker({ delegate = "GPU" } = {}) {
   const vision = await FilesetResolver.forVisionTasks(WASM_PATH);
   try {
-    return await createWithDelegate(vision, "GPU");
-  } catch (gpuError) {
+    return await createWithDelegate(vision, delegate);
+  } catch (error) {
+    if (delegate === "CPU") {
+      throw new Error("Unable to initialize the hand model on CPU: " + (error?.message || "Unknown error"));
+    }
     try {
       return await createWithDelegate(vision, "CPU");
     } catch (cpuError) {
-      throw new Error("Unable to initialize the hand model on GPU or CPU: " + (cpuError?.message || gpuError?.message || "Unknown error"));
+      throw new Error("Unable to initialize the hand model on GPU or CPU: " + (cpuError?.message || error?.message || "Unknown error"));
     }
   }
 }

@@ -10,7 +10,16 @@ const CONNECTIONS = [
   [13,17],[17,18],[18,19],[19,20],[0,17],
 ];
 
-function paintHands(canvas, video, hands) {
+function getPhysicalHandLabel(handedness) {
+  const modelLabel = handedness?.[0]?.categoryName;
+  // MediaPipe handedness assumes mirrored selfie input. The video fed to the
+  // model is unmirrored, so swap the model label for the user's anatomical hand.
+  if (modelLabel === "Left") return "RIGHT HAND";
+  if (modelLabel === "Right") return "LEFT HAND";
+  return "HAND";
+}
+
+function paintHands(canvas, video, hands, handedness) {
   if (!canvas || !video?.videoWidth || !video?.videoHeight) return;
   const width = video.videoWidth;
   const height = video.videoHeight;
@@ -46,7 +55,7 @@ function paintHands(canvas, video, hands) {
     const wrist = landmarks[0];
     if (wrist) {
       context.font = `600 ${Math.max(12, width / 65)}px sans-serif`;
-      context.fillText(`HAND ${handIndex + 1}`, wrist.x * width + 10, wrist.y * height - 12);
+      context.fillText(getPhysicalHandLabel(handedness?.[handIndex]), wrist.x * width + 10, wrist.y * height - 12);
     }
   });
 }
@@ -65,31 +74,71 @@ export function useHandLandmarker(videoRef, canvasRef, enabled, resultsRef) {
 
     let cancelled = false;
     let animationFrame = 0;
+    let retryTimer = 0;
     let lastInferenceAt = 0;
     let lastVideoTime = -1;
     let landmarker = null;
+    let recoveryAttempts = 0;
+
     setEngine({ status: "loading", count: 0, error: "" });
 
-    async function initialize() {
+    function clearPublishedHands() {
+      if (resultsRef?.current) resultsRef.current([]);
+      const canvas = canvasRef.current;
+      if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function scheduleRecovery(error, preferCpu = true) {
+      if (cancelled) return;
+      landmarker?.close();
+      landmarker = null;
+      clearPublishedHands();
+      recoveryAttempts += 1;
+      const delay = Math.min(8000, 500 * (2 ** Math.min(recoveryAttempts - 1, 4)));
+      setEngine({
+        status: "recovering",
+        count: 0,
+        error: error?.message || "Hand tracking briefly interrupted. Recovering…",
+      });
+      retryTimer = window.setTimeout(() => {
+        if (!cancelled) initialize(preferCpu ? "CPU" : "GPU");
+      }, delay);
+    }
+
+    async function initialize(delegate = "GPU") {
       try {
-        landmarker = await createHandLandmarker();
+        landmarker = await createHandLandmarker({ delegate });
         if (cancelled) {
           landmarker.close();
+          landmarker = null;
           return;
         }
+        recoveryAttempts = 0;
+        lastVideoTime = -1;
+        lastInferenceAt = 0;
         setEngine({ status: "ready", count: 0, error: "" });
-        animationFrame = requestAnimationFrame(processFrame);
+        if (!animationFrame) animationFrame = requestAnimationFrame(processFrame);
       } catch (error) {
         if (!cancelled) {
-          setEngine({ status: "error", count: 0, error: error?.message || "The hand model could not be loaded." });
+          if (delegate === "GPU") {
+            scheduleRecovery(error, true);
+          } else {
+            recoveryAttempts += 1;
+            const delay = Math.min(8000, 500 * (2 ** Math.min(recoveryAttempts - 1, 4)));
+            setEngine({ status: "recovering", count: 0, error: error?.message || "Hand model unavailable. Retrying…" });
+            retryTimer = window.setTimeout(() => {
+              if (!cancelled) initialize("CPU");
+            }, delay);
+          }
         }
       }
     }
 
     function processFrame(now) {
+      animationFrame = 0;
       if (cancelled) return;
       const video = videoRef.current;
-      if (video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+      if (landmarker && video && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
           video.currentTime !== lastVideoTime && now - lastInferenceAt >= FRAME_INTERVAL_MS) {
         lastInferenceAt = now;
         lastVideoTime = video.currentTime;
@@ -97,22 +146,20 @@ export function useHandLandmarker(videoRef, canvasRef, enabled, resultsRef) {
           const result = landmarker.detectForVideo(video, now);
           const hands = result.landmarks ?? [];
           if (resultsRef?.current) resultsRef.current(hands);
-          paintHands(canvasRef.current, video, hands);
+          paintHands(canvasRef.current, video, hands, result.handedness);
           setEngine(current => current.count === hands.length ? current : { ...current, count: hands.length });
         } catch (error) {
-          setEngine({ status: "error", count: 0, error: error?.message || "Hand detection stopped unexpectedly." });
-          landmarker?.close();
-          landmarker = null;
-          return;
+          scheduleRecovery(error, true);
         }
       }
-      animationFrame = requestAnimationFrame(processFrame);
+      if (!cancelled) animationFrame = requestAnimationFrame(processFrame);
     }
 
-    initialize();
+    initialize("GPU");
     return () => {
       cancelled = true;
       cancelAnimationFrame(animationFrame);
+      window.clearTimeout(retryTimer);
       landmarker?.close();
       if (resultsRef?.current) resultsRef.current([]);
       const canvas = canvasRef.current;
