@@ -115,7 +115,7 @@ function ActivityPage({ proximity, face, hands, calibrationProfile, sessionStart
         <div className="landmark-stat"><span>Face mesh</span><strong>{facePointCount}<small> / 478</small></strong><div className="landmark-track"><i style={{ width: (facePointCount / 478 * 100) + "%" }} /></div></div>
         <div className="landmark-stat"><span>Hand points</span><strong>{handPointCount}<small> / 42 max</small></strong><div className="landmark-track"><i style={{ width: (handPointCount / 42 * 100) + "%" }} /></div></div>
         <div className="landmark-stat"><span>Facial regions</span><strong>{proximity.regionCenters ? proximity.regionCenters.length : 0}<small> / 6</small></strong><div className="landmark-track"><i style={{ width: ((proximity.regionCenters ? proximity.regionCenters.length : 0) / 6 * 100) + "%" }} /></div></div>
-        <div className="landmark-stat"><span>Fingertip-region pairs</span><strong>{proximity.measurements.length}<small> live</small></strong><div className="landmark-track"><i style={{ width: Math.min(100, proximity.measurements.length / 60 * 100) + "%" }} /></div>
+        <div className="landmark-stat"><span>Fingertip-region pairs</span><strong>{proximity.measurements.length}<small> live</small></strong><div className="landmark-track"><i style={{ width: Math.min(100, proximity.measurements.length / 60 * 100) + "%" }} /></div></div>
       </article>
     </section>
     <section className="panel events-panel"><div className="panel-heading"><div><span className="eyebrow">SESSION LOG</span><h2>Recent potential touches</h2></div><span className="panel-unit">{events.length} TOTAL</span></div>
@@ -215,7 +215,6 @@ function App() {
       <nav className="main-nav" aria-label="Main navigation">
         {NAV_ITEMS.map(item => <button type="button" key={item.id} className={page === item.id ? "nav-button nav-button-active" : "nav-button"} onClick={() => openPage(item.id)} aria-current={page === item.id ? "page" : undefined}><span className="nav-glyph" aria-hidden="true">{item.icon}</span>{item.label}</button>)}
       </nav>
-      <div className={"topbar-session " + (isActive ? "topbar-session-active" : "")}><i />{isActive ? "Session active" : "Local session"}</div>
     </header>
 
     <main className={page === "monitor" ? "monitor-page page-visible" : "monitor-page page-hidden"} aria-hidden={page !== "monitor"}>
@@ -230,7 +229,6 @@ function App() {
           <div className="glass-status-main"><span className="glass-status-icon"><ShieldIcon /></span><div><span className="glass-status-label">CURRENT STATUS</span><strong>{isActive ? statusView.label : "Camera off"}</strong><small>{isActive ? statusView.detail : "Start monitoring to begin detection"}</small></div></div>
           <div className="glass-status-count"><span className="glass-hand-icon"><HandIcon /></span><div><small>Potential touches</small><strong>{eventCount}</strong><em>this session</em></div></div>
         </section>
-        <div className="camera-private"><ShieldIcon /> Processed on this device</div>
       </section>
     </main>
     {page === "activity" && <ActivityPage proximity={proximity} face={faceForActivity} hands={hands} calibrationProfile={calibrationProfile} sessionStartedAt={sessionStartedAt} now={now} isActive={isActive} />}
