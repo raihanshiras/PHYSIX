@@ -1,20 +1,20 @@
 :root {
   font-family: "DM Sans", sans-serif;
-  color: #f0f1e9;
-  background: #0b0e0d;
+  color: #eef3e9;
+  background: #090e0d;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --bg: #0b0e0d;
-  --panel: #111614;
-  --line: rgba(231, 239, 220, .09);
-  --muted: #838b80;
-  --lime: #d7f36a;
+  --bg: #090e0d;
+  --panel: #121a16;
+  --line: rgba(224, 238, 220, .10);
+  --muted: #869487;
+  --lime: #c8ef79;
 }
 * { box-sizing: border-box; }
 html { min-width: 320px; min-height: 100%; scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; min-height: 100vh; }
-button, a { font: inherit; }
+button, a, input, select { font: inherit; }
 button { cursor: pointer; }
-button:focus-visible, a:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
-::selection { color: #10140c; background: var(--lime); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+::selection { color: #10170d; background: var(--lime); }

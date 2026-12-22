@@ -28,3 +28,12 @@ test("normalizes distance by face width", () => {
   const b = calculateProximity(scaledFace, scaledHand);
   assert.ok(Math.abs(a.closest.distance - b.closest.distance) < 0.0001);
 });
+
+test("higher sensitivity increases the effective near threshold", () => {
+  const f = face();
+  const h = [hand({ x: 0.5, y: 0.3 })];
+  const normal = calculateProximity(f, h, null, 1);
+  const sensitive = calculateProximity(f, h, null, 1.5);
+  assert.ok(sensitive.closest.enterDistance > normal.closest.enterDistance);
+  assert.equal(sensitive.measurements.length, normal.measurements.length);
+});

@@ -46,13 +46,12 @@ export function createTemporalValidator(options = {}) {
       } : null;
     } else {
       candidate.smoothedDistance += config.smoothingAlpha * (distance - candidate.smoothedDistance);
-      // Do not silently carry a timer across a different facial region.
       if (closest.region && candidate.region !== closest.region) {
-        candidate = distance <= config.enterDistance ? {
+        candidate = distance <= enterDistance ? {
           key, startedAt: now, smoothedDistance: distance,
           hand: closest.hand ?? null, finger: closest.finger ?? "fingertip", region: closest.region,
         } : null;
-      } else if (distance > config.releaseDistance || candidate.smoothedDistance > releaseDistance) resetCandidate();
+      } else if (distance > releaseDistance || candidate.smoothedDistance > releaseDistance) resetCandidate();
     }
     if (!candidate) return idle(now);
     const elapsedMs = Math.max(0, now - candidate.startedAt);

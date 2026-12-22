@@ -1,31 +1,35 @@
 # Habitat
 
-**Mindful by design.** Habitat is a local-first web application concept that helps users become more aware of unconscious face-touching.
+**Mindful by design.** Habitat is a local-first web application that helps users become more aware of unconscious face-touching.
 
-## Current milestone: Calibrated 2D proximity and temporal validation
+## Current capabilities
 
-- Explicit camera start and stop controls.
-- On-device MediaPipe Face and Hand Landmarker inference.
-- Face and hand landmark overlays; up to two hands.
-- GPU initialization with CPU fallback.
-- Fingertip-to-region measurements normalized by face width.
-- Six approximate face regions: forehead, nose, left cheek, right cheek, mouth, and chin.
-- Optional per-camera calibration using repeated resting-distance and close-approach samples.
-- Temporal validation with smoothing, hysteresis, identity continuity, and a sustained-duration requirement.
-- One-shot potential-touch alerts, cooldown, and session-only event count.
-- No video recording, upload, or cloud inference.
+- Monitor view with a live camera preview and a compact frosted-glass awareness status.
+- Activity view with session metrics, an event timeline, facial-region distribution, detection-engine status, proximity thresholds, landmark coverage, and a session event log.
+- Settings view for detection sensitivity, confirmation duration, alert cooldown, and face/hand landmark overlays.
+- On-device MediaPipe Face and Hand Landmarker inference, supporting up to two hands.
+- Fingertip-to-region measurements normalized by face width across six approximate regions: forehead, nose, both cheeks, mouth, and chin.
+- Optional per-camera calibration stored locally in the browser.
+- Temporal validation with smoothing, hysteresis, fingertip identity continuity, and sustained-duration checks.
+- Camera controls, GPU-to-CPU recovery for hand inference, and explicit privacy messaging.
 
-## Calibration
+## Activity and analytics
 
-Start the camera and select **Calibrate** in the proximity panel. Capture five samples at a comfortable resting distance, then five samples while bringing a fingertip close without touching the face. The profile is stored in local browser storage under a camera-specific key. Recalibration is available if the camera or setup changes.
+Activity analytics are derived from actual validated potential-touch events in the current camera session. The event timeline and region summaries are not populated with sample data. Event records are held in memory and cleared when the camera session stops or the page is reloaded; they are not uploaded or persisted.
 
-Calibration learns image-space distance bands from the captured examples. It does not estimate 3D depth, model skin geometry, or confirm physical contact. If the safe and close captures are too similar, the profile is rejected rather than silently saving unreliable thresholds.
+Events are called **potential touches** because a 2D webcam estimate cannot confirm physical skin contact. The app records the detected fingertip, approximate facial region, hand index, normalized image-space distance, and validation duration.
+
+## Settings
+
+Detection sensitivity scales the effective image-space enter/release thresholds. Confirmation duration and cooldown configure the temporal validator. Landmark overlay settings control only the on-screen face and hand drawings; the detectors continue running while the camera is active.
+
+Preferences are stored locally in browser storage. Camera calibration profiles are stored separately per camera.
 
 ## Important limitations
 
-The face regions are represented by small groups of MediaPipe Face Mesh landmarks and their centers, not anatomical surface polygons. The engine currently measures 2D image-plane distances. Perspective, head rotation, occlusion, camera placement, and a hand moving in front of or behind the face can all affect the estimate. Alerts are therefore labelled **potential face touch**, never confirmed contact.
+The face regions are represented by small groups of MediaPipe Face Mesh landmarks and their centers, not anatomical surface polygons. The engine measures 2D image-plane distances. Perspective, head rotation, occlusion, camera placement, and a hand moving in front of or behind the face can all affect the estimate. It cannot infer physical skin contact or true 3D depth.
 
-Calibration and temporal thresholds are experimental heuristics, not clinically validated measurements. Validate across cameras, lighting, skin tones, hand sizes, and user behaviour before relying on alerts.
+Thresholds and calibration are experimental heuristics, not clinically validated measurements. Validate across cameras, lighting, skin tones, hand sizes, and user behaviour before relying on alerts.
 
 ## Stack
 
@@ -53,19 +57,8 @@ npm run preview
 
 ## Privacy
 
-- Camera access starts only after the user presses **Start camera**.
+- Camera access starts only after the user presses **Start monitoring**.
 - Video frames are processed in the browser and are not uploaded or recorded.
-- Calibration profiles are stored in local browser storage. They contain numeric distance thresholds and a camera-derived key, not video or images.
-- Stopping the camera stops inference loops and closes model instances.
-- Event counts are held in memory for the current session only.
-
-## Roadmap
-
-1. Camera lifecycle and permission handling — complete.
-2. Face Landmarker — complete.
-3. Hand Landmarker — complete.
-4. Six-region fingertip proximity — experimental.
-5. Local camera calibration — experimental.
-6. Temporal validation and gentle visual alerts — experimental.
-7. Local event history.
-8. Tauri desktop packaging.
+- Calibration profiles and preferences are stored in browser local storage.
+- Session event records remain in memory only and are cleared when monitoring stops.
+- Stopping the camera stops inference loops and closes both model instances.

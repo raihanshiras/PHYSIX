@@ -15,32 +15,25 @@ const FINGERTIPS = [
   { name: "little", index: 20 },
 ];
 
-export const PROXIMITY_THRESHOLDS = Object.freeze({ approaching: 0.45, nearFace: 0.25, veryNear: 0.14 });
-const TEMPORAL_RELEASE_DISTANCE = 0.20;
+export const PROXIMITY_THRESHOLDS = Object.freeze({ approaching: 0.45, nearFace: 0.25, veryNear: 0.14, release: 0.20 });
 
 function distance2D(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 function averagePoint(points) {
   if (!points.length) return null;
   return points.reduce((sum, point) => ({ x: sum.x + point.x / points.length, y: sum.y + point.y / points.length }), { x: 0, y: 0 });
 }
-function classifyDistance(distance, calibrated) {
-  if (calibrated && distance <= calibrated.enter) return "VERY_NEAR";
-  if (distance <= PROXIMITY_THRESHOLDS.veryNear) return "VERY_NEAR";
-  if (distance <= PROXIMITY_THRESHOLDS.nearFace) return "NEAR_FACE";
-  if (distance <= PROXIMITY_THRESHOLDS.approaching) return "APPROACHING";
-  return "SAFE";
-}
+function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
 
-export function calculateProximity(faceLandmarks, handLandmarks, calibrationProfile = null) {
-  if (!faceLandmarks || faceLandmarks.length < 468) return { status: "NO_FACE", closest: null, measurements: [], faceWidth: null };
+export function calculateProximity(faceLandmarks, handLandmarks, calibrationProfile = null, sensitivity = 1) {
+  if (!faceLandmarks || faceLandmarks.length < 468) return { status: "NO_FACE", closest: null, measurements: [], faceWidth: null, regionCenters: [] };
   const left = faceLandmarks[234], right = faceLandmarks[454];
-  if (!left || !right) return { status: "NO_FACE", closest: null, measurements: [], faceWidth: null };
+  if (!left || !right) return { status: "NO_FACE", closest: null, measurements: [], faceWidth: null, regionCenters: [] };
   const faceWidth = distance2D(left, right);
-  if (!Number.isFinite(faceWidth) || faceWidth < 0.001) return { status: "NO_FACE", closest: null, measurements: [], faceWidth: null };
+  if (!Number.isFinite(faceWidth) || faceWidth < 0.001) return { status: "NO_FACE", closest: null, measurements: [], faceWidth: null, regionCenters: [] };
 
   const regions = CALIBRATION_REGIONS.map(name => {
     const points = FACE_REGION_LANDMARKS[name].map(index => faceLandmarks[index]).filter(Boolean);
-    return { name, center: averagePoint(points) };
+    return { name, center: averagePoint(points), landmarkCount: points.length };
   }).filter(region => region.center);
   const measurements = [];
   (handLandmarks ?? []).forEach((hand, handIndex) => {
@@ -50,11 +43,23 @@ export function calculateProximity(faceLandmarks, handLandmarks, calibrationProf
       for (const region of regions) {
         const distance = distance2D(tip, region.center) / faceWidth;
         const calibrated = calibrationProfile?.thresholds?.[region.name];
-        measurements.push({ hand: handIndex + 1, finger: name, region: region.name, distance, enterDistance: calibrated?.enter ?? PROXIMITY_THRESHOLDS.veryNear, releaseDistance: calibrated?.release ?? TEMPORAL_RELEASE_DISTANCE, state: classifyDistance(distance, calibrated) });
+        const enterDistance = clamp((calibrated?.enter ?? PROXIMITY_THRESHOLDS.veryNear) * sensitivity, 0.035, 0.30);
+        const releaseDistance = clamp((calibrated?.release ?? PROXIMITY_THRESHOLDS.release) * sensitivity, enterDistance + 0.015, 0.36);
+        let state = "SAFE";
+        if (distance <= enterDistance) state = "VERY_NEAR";
+        else if (distance <= PROXIMITY_THRESHOLDS.nearFace * sensitivity) state = "NEAR_FACE";
+        else if (distance <= PROXIMITY_THRESHOLDS.approaching * sensitivity) state = "APPROACHING";
+        measurements.push({ hand: handIndex + 1, finger: name, region: region.name, distance, enterDistance, releaseDistance, state });
       }
     });
   });
   measurements.sort((a, b) => a.distance - b.distance);
   const closest = measurements[0] ?? null;
-  return { status: closest?.state ?? "NO_HAND", closest, measurements, faceWidth };
+  return {
+    status: closest?.state ?? "NO_HAND",
+    closest,
+    measurements,
+    faceWidth,
+    regionCenters: regions.map(({ name, center, landmarkCount }) => ({ name, x: center.x, y: center.y, landmarkCount })),
+  };
 }
