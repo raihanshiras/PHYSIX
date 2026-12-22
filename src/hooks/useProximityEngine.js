@@ -5,7 +5,7 @@ import { createTemporalValidator } from "../core/detection/temporalValidator.js"
 const UPDATE_INTERVAL_MS = 80;
 const ALERT_VISIBLE_MS = 2600;
 function emptyResult() {
-  return { status: "NO_FACE", closest: null, measurements: [], faceWidth: null, detection: { phase: "IDLE", progress: 0, elapsedMs: 0, cooldownRemainingMs: 0, eventCount: 0, latestEvent: null, alertVisible: false } };
+  return { status: "NO_FACE", closest: null, measurements: [], faceWidth: null, sampleAt: 0, detection: { phase: "IDLE", progress: 0, elapsedMs: 0, cooldownRemainingMs: 0, eventCount: 0, latestEvent: null, alertVisible: false } };
 }
 export function useProximityEngine(visionDataRef, enabled, calibrationProfile = null) {
   const [result, setResult] = useState(emptyResult);
@@ -29,7 +29,7 @@ export function useProximityEngine(visionDataRef, enabled, calibrationProfile = 
           const proximity = calculateProximity(data.face, data.hands, calibrationProfile);
           const validation = validator.update(proximity, now);
           if (validation.event) { eventCount += 1; latestEvent = validation.event; alertUntil = now + ALERT_VISIBLE_MS; }
-          setResult({ ...proximity, detection: { phase: validation.phase, progress: validation.progress, elapsedMs: validation.elapsedMs, cooldownRemainingMs: validation.cooldownRemainingMs, eventCount, latestEvent, alertVisible: Boolean(latestEvent && now < alertUntil) } });
+          setResult({ ...proximity, sampleAt: data.handsAt, detection: { phase: validation.phase, progress: validation.progress, elapsedMs: validation.elapsedMs, cooldownRemainingMs: validation.cooldownRemainingMs, eventCount, latestEvent, alertVisible: Boolean(latestEvent && now < alertUntil) } });
         }
       }
       frame = requestAnimationFrame(update);

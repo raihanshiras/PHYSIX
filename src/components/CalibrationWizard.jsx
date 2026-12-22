@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CALIBRATION_REGIONS, createCalibrationProfile } from "../core/calibration/calibrationProfile.js";
 import "./CalibrationWizard.css";
 
 const REQUIRED = 5;
-export function CalibrationWizard({ cameraKey, measurements, onComplete, onCancel }) {
+export function CalibrationWizard({ cameraKey, measurements, sampleAt = 0, onComplete, onCancel }) {
+  const lastCaptureAt = useRef(-Infinity);
   const [phase, setPhase] = useState("safe");
   const [region, setRegion] = useState(CALIBRATION_REGIONS[0]);
   const [safeSamples, setSafeSamples] = useState([]);
@@ -18,6 +19,7 @@ export function CalibrationWizard({ cameraKey, measurements, onComplete, onCance
     const values = measurements.filter(item => item.region === region && Number.isFinite(item.distance)).map(item => item.distance);
     if (!values.length) { setError("No fingertip measurement for this region. Keep your face and hand visible."); return; }
     const sample = { region, distance: Math.min(...values) };
+    lastCaptureAt.current = sampleAt;
     if (phase === "safe") setSafeSamples(current => [...current, sample]);
     else setNearSamples(current => [...current, sample]);
     setError("");
@@ -40,7 +42,7 @@ export function CalibrationWizard({ cameraKey, measurements, onComplete, onCance
     <div className="calibration-region-grid">{CALIBRATION_REGIONS.map(name => <button type="button" key={name} className={region === name ? "active-region" : ""} onClick={() => setRegion(name)}><span>{name}</span><b>{counts[name].safe}/{REQUIRED} · {counts[name].near}/{REQUIRED}</b></button>)}</div>
     <div className="calibration-current">Selected: <strong>{region}</strong> · {samples.filter(item => item.region === region).length}/{REQUIRED} {phase === "safe" ? "resting" : "close"} samples</div>
     {error && <div className="calibration-error" role="alert">{error}</div>}
-    <div className="calibration-actions"><button type="button" className="calibration-capture" disabled={samples.filter(item => item.region === region).length >= REQUIRED} onClick={capture}>Capture {phase === "safe" ? "resting" : "close"} sample</button><button type="button" className="calibration-finish" disabled={!complete} onClick={finish}>Save calibration</button></div>
+    <div className="calibration-actions"><button type="button" className="calibration-capture" disabled={!canCapture || samples.filter(item => item.region === region).length >= REQUIRED} onClick={capture}>Capture {phase === "safe" ? "resting" : "close"} sample</button><button type="button" className="calibration-finish" disabled={!complete} onClick={finish}>Save calibration</button></div>
     <small>Profiles are stored locally for this camera. The estimate cannot verify physical skin contact.</small>
   </section>;
 }

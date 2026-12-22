@@ -99,7 +99,7 @@ function App() {
               <div className="insight-card proximity-card">
                 <div className="activity-head"><div className="insight-label">HAND / FACE PROXIMITY</div><span className={"proximity-state state-" + proximity.status.toLowerCase()}>{proximity.status.replace("_", " ")}</span></div>
                 <div className="calibration-status"><span>{calibrationProfile ? "CAMERA CALIBRATED" : "DEFAULT THRESHOLDS"}</span><button type="button" onClick={() => setCalibrationOpen(value => !value)} disabled={!isActive || proximity.measurements.length === 0}>{calibrationProfile ? "Recalibrate" : "Calibrate"}</button></div>
-                {calibrationOpen && <CalibrationWizard cameraKey={cameraKey} measurements={proximity.measurements} onComplete={completeCalibration} onCancel={() => setCalibrationOpen(false)} />}
+                {calibrationOpen && <CalibrationWizard cameraKey={cameraKey} measurements={proximity.measurements} sampleAt={proximity.sampleAt} onComplete={completeCalibration} onCancel={() => setCalibrationOpen(false)} />}
                 {proximity.closest ? <>
                   <div className="proximity-primary"><strong>{proximity.closest.finger}</strong><span>closest to</span><strong>{proximity.closest.region}</strong></div>
                   <div className="proximity-distance">{proximity.closest.distance.toFixed(2)} <span>× face width</span></div>
