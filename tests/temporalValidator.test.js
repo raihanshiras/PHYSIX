@@ -52,3 +52,13 @@ test("a long sampling gap does not count as continuous validation", () => {
   assert.equal(validator.update(sample(0.12), 900).event, null);
   assert.equal(validator.update(sample(0.12), 1050).event, null);
 });
+
+test("uses per-region calibrated enter and release thresholds", () => {
+  const validator = createTemporalValidator();
+  const calibrated = { enterDistance: 0.20, releaseDistance: 0.25 };
+  assert.equal(validator.update(sample(0.18, calibrated), 0).phase, "VALIDATING");
+  validator.update(sample(0.19, calibrated), 150);
+  validator.update(sample(0.18, calibrated), 300);
+  const result = validator.update(sample(0.18, calibrated), 450);
+  assert.equal(result.event?.region, "nose");
+});

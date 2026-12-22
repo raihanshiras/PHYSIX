@@ -16,6 +16,7 @@ const FINGERTIPS = [
 ];
 
 export const PROXIMITY_THRESHOLDS = Object.freeze({ approaching: 0.45, nearFace: 0.25, veryNear: 0.14 });
+const TEMPORAL_RELEASE_DISTANCE = 0.20;
 
 function distance2D(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 function averagePoint(points) {
@@ -49,7 +50,7 @@ export function calculateProximity(faceLandmarks, handLandmarks, calibrationProf
       for (const region of regions) {
         const distance = distance2D(tip, region.center) / faceWidth;
         const calibrated = calibrationProfile?.thresholds?.[region.name];
-        measurements.push({ hand: handIndex + 1, finger: name, region: region.name, distance, state: classifyDistance(distance, calibrated) });
+        measurements.push({ hand: handIndex + 1, finger: name, region: region.name, distance, enterDistance: calibrated?.enter ?? PROXIMITY_THRESHOLDS.veryNear, releaseDistance: calibrated?.release ?? TEMPORAL_RELEASE_DISTANCE, state: classifyDistance(distance, calibrated) });
       }
     });
   });

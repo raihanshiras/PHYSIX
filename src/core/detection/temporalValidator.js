@@ -22,9 +22,11 @@ export function createTemporalValidator(options = {}) {
     lastSampleAt = now;
     const closest = proximity?.closest;
     const distance = closest?.distance;
+    const enterDistance = Number.isFinite(closest?.enterDistance) ? closest.enterDistance : config.enterDistance;
+    const releaseDistance = Number.isFinite(closest?.releaseDistance) ? closest.releaseDistance : config.releaseDistance;
     const valid = closest && Number.isFinite(distance) && distance >= 0;
     if (latched) {
-      if (!valid || distance > config.releaseDistance) {
+      if (!valid || distance > releaseDistance) {
         if (farSince === null) farSince = now;
         if (now - farSince >= config.releaseDurationMs) {
           latched = false; farSince = null; resetCandidate();
@@ -37,7 +39,7 @@ export function createTemporalValidator(options = {}) {
 
     const key = [closest.hand ?? "?", closest.finger ?? "?"].join(":");
     if (!candidate || candidate.key !== key) {
-      candidate = distance <= config.enterDistance ? {
+      candidate = distance <= enterDistance ? {
         key, startedAt: now, smoothedDistance: distance,
         hand: closest.hand ?? null, finger: closest.finger ?? "fingertip",
         region: closest.region ?? "face",
@@ -50,7 +52,7 @@ export function createTemporalValidator(options = {}) {
           key, startedAt: now, smoothedDistance: distance,
           hand: closest.hand ?? null, finger: closest.finger ?? "fingertip", region: closest.region,
         } : null;
-      } else if (distance > config.releaseDistance || candidate.smoothedDistance > config.releaseDistance) resetCandidate();
+      } else if (distance > config.releaseDistance || candidate.smoothedDistance > releaseDistance) resetCandidate();
     }
     if (!candidate) return idle(now);
     const elapsedMs = Math.max(0, now - candidate.startedAt);
