@@ -124,7 +124,7 @@ function ActivityPage({ proximity, face, hands, calibrationProfile, sessionStart
   </main>;
 }
 
-function SettingsPage({ settings, setSettings, calibrationProfile, isActive, calibrationOpen, setCalibrationOpen, cameraKey, proximity, onComplete, onResetCalibration, onResetSettings, onStartCamera, cameraError }) {
+function SettingsPage({ settings, setSettings, calibrationProfile, isActive, onStartCalibration, onResetCalibration, onResetSettings }) {
   const update = (key, value) => setSettings(current => ({ ...current, [key]: value }));
   return <main className="content-page settings-page">
     <div className="page-intro"><div><span className="eyebrow">PREFERENCES</span><h1>Settings</h1><p>Configure detection behaviour and camera overlays.</p></div></div>
@@ -141,12 +141,10 @@ function SettingsPage({ settings, setSettings, calibrationProfile, isActive, cal
       <article className="panel settings-panel calibration-settings"><div className="panel-heading"><div><span className="eyebrow">CAMERA PROFILE</span><h2>Calibration</h2></div><span className={"calibration-badge " + (calibrationProfile ? "calibration-badge-on" : "")}>{calibrationProfile ? "CALIBRATED" : "DEFAULTS"}</span></div>
         <p className="settings-description">{calibrationProfile ? "Personal thresholds saved on this device · " + new Date(calibrationProfile.createdAt).toLocaleDateString() : "No personal profile is saved for this camera. Habitat is using its default proximity thresholds."}</p>
         {!isActive && <div className="inline-note">Start your camera before running calibration.</div>}
-        <div className="calibration-actions"><button className="button-primary" type="button" disabled={!isActive} onClick={() => setCalibrationOpen(value => !value)}>{calibrationProfile ? "Recalibrate camera" : "Calibrate camera"}</button><button className="button-secondary" type="button" disabled={!calibrationProfile} onClick={onResetCalibration}>Clear profile</button>{!isActive && <button className="button-secondary" type="button" onClick={onStartCamera}>Start camera</button>}</div>
-        {calibrationOpen && isActive && <CalibrationWizard cameraKey={cameraKey} measurements={proximity.measurements} sampleAt={proximity.sampleAt} onComplete={onComplete} onCancel={() => setCalibrationOpen(false)} />}
+        <div className="calibration-actions"><button className="button-primary" type="button" disabled={!isActive} onClick={onStartCalibration}>{calibrationProfile ? "Recalibrate camera" : "Calibrate camera"}</button><button className="button-secondary" type="button" disabled={!calibrationProfile} onClick={onResetCalibration}>Clear profile</button></div>
       </article>
       <article className="panel privacy-panel"><div className="privacy-icon"><ShieldIcon /></div><div><b>Private by design</b><p>Camera inference runs locally in your browser. Video frames are not recorded or uploaded. Calibration profiles and preferences are stored in this browser. Activity events exist only for the current camera session.</p></div></article>
     </section>
-    {cameraError && <p className="settings-error" role="alert">{cameraError}</p>}
     <div className="settings-footer"><span>Settings are saved automatically on this device.</span><button className="text-button" type="button" onClick={onResetSettings}>Restore default settings</button></div>
   </main>;
 }
@@ -203,6 +201,7 @@ function App() {
   }, [cameraKey]);
   const resetSettings = useCallback(() => setSettings(resetAppSettings()), []);
   const openPage = nextPage => { setCalibrationOpen(false); setPage(nextPage); };
+  const openCalibration = () => { setPage("monitor"); setCalibrationOpen(true); };
 
   const statusView = getMonitorStatus(proximity);
   const eventCount = proximity.detection.eventCount;
@@ -225,6 +224,7 @@ function App() {
         <div className="camera-vignette" />
         {!isActive && <div className="camera-start-state"><span className="camera-start-icon"><CameraIcon /></span><h1>{isStarting ? "Starting camera…" : "Your space, in focus."}</h1><p>{cameraError || "Start monitoring to see your live camera and awareness status."}</p><button className="button-primary start-monitoring" type="button" onClick={start} disabled={isStarting}><CameraIcon />{isStarting ? "Connecting" : "Start monitoring"}</button></div>}
         {isActive && <button className="camera-stop" type="button" onClick={stop}>Stop camera</button>}
+        {calibrationOpen && isActive && <div className="calibration-floater"><CalibrationWizard cameraKey={cameraKey} measurements={proximity.measurements} sampleAt={proximity.sampleAt} onComplete={completeCalibration} onCancel={() => setCalibrationOpen(false)} /></div>}
         <section className={"glass-status glass-status-" + statusView.tone} aria-live="polite">
           <div className="glass-status-main"><span className="glass-status-icon"><ShieldIcon /></span><div><span className="glass-status-label">CURRENT STATUS</span><strong>{isActive ? statusView.label : "Camera off"}</strong><small>{isActive ? statusView.detail : "Start monitoring to begin detection"}</small></div></div>
           <div className="glass-status-count"><span className="glass-hand-icon"><HandIcon /></span><div><small>Potential touches</small><strong>{eventCount}</strong><em>this session</em></div></div>
@@ -232,7 +232,7 @@ function App() {
       </section>
     </main>
     {page === "activity" && <ActivityPage proximity={proximity} face={faceForActivity} hands={hands} calibrationProfile={calibrationProfile} sessionStartedAt={sessionStartedAt} now={now} isActive={isActive} />}
-    {page === "settings" && <SettingsPage settings={settings} setSettings={setSettings} calibrationProfile={calibrationProfile} isActive={isActive} calibrationOpen={calibrationOpen} setCalibrationOpen={setCalibrationOpen} cameraKey={cameraKey} proximity={proximity} onComplete={completeCalibration} onResetCalibration={resetCalibration} onResetSettings={resetSettings} onStartCamera={start} cameraError={cameraError} />}
+    {page === "settings" && <SettingsPage settings={settings} setSettings={setSettings} calibrationProfile={calibrationProfile} isActive={isActive} onStartCalibration={openCalibration} onResetCalibration={resetCalibration} onResetSettings={resetSettings} />}
   </div>;
 }
 export default App;
