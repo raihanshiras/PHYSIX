@@ -1,15 +1,15 @@
 :root {
-  font-family: "DM Sans", sans-serif;
-  color: #eef3e9;
-  background: #090e0d;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  color: #F0F5F7;
+  background: #101820;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --bg: #090e0d;
-  --panel: #121a16;
-  --line: rgba(224, 238, 220, .10);
-  --muted: #869487;
-  --lime: #c8ef79;
+  --bg: #101820;
+  --panel: #243B4D;
+  --line: rgba(184, 208, 222, .14);
+  --muted: #9BB2C1;
+  --lime: #B8D0DE;
 }
 * { box-sizing: border-box; }
 html { min-width: 320px; min-height: 100%; scroll-behavior: smooth; }
