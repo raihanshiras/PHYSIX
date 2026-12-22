@@ -11,11 +11,13 @@ export function CalibrationWizard({ cameraKey, measurements, sampleAt = 0, onCom
   const [nearSamples, setNearSamples] = useState([]);
   const [error, setError] = useState("");
   const samples = phase === "safe" ? safeSamples : nearSamples;
+  const canCapture = sampleAt > 0 && sampleAt - lastCaptureAt.current >= 250;
   const counts = useMemo(() => Object.fromEntries(CALIBRATION_REGIONS.map(name => [name, {
     safe: safeSamples.filter(item => item.region === name).length,
     near: nearSamples.filter(item => item.region === name).length,
   }])), [safeSamples, nearSamples]);
   const capture = () => {
+    if (!canCapture) return;
     const values = measurements.filter(item => item.region === region && Number.isFinite(item.distance)).map(item => item.distance);
     if (!values.length) { setError("No fingertip measurement for this region. Keep your face and hand visible."); return; }
     const sample = { region, distance: Math.min(...values) };
