@@ -67,7 +67,7 @@ export function useHandLandmarker(videoRef, canvasRef, enabled, resultsRef) {
     if (!enabled) {
       const canvas = canvasRef.current;
       if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
-      if (resultsRef?.current) resultsRef.current([]);
+      if (resultsRef?.current) resultsRef.current([], performance.now());
       setEngine({ status: "idle", count: 0, error: "" });
       return undefined;
     }
@@ -145,7 +145,7 @@ export function useHandLandmarker(videoRef, canvasRef, enabled, resultsRef) {
         try {
           const result = landmarker.detectForVideo(video, now);
           const hands = result.landmarks ?? [];
-          if (resultsRef?.current) resultsRef.current(hands);
+          if (resultsRef?.current) resultsRef.current(hands, now);
           paintHands(canvasRef.current, video, hands, result.handedness);
           setEngine(current => current.count === hands.length ? current : { ...current, count: hands.length });
         } catch (error) {

@@ -1,4 +1,6 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CalibrationWizard } from "./components/CalibrationWizard.jsx";
+import { createCameraKey, loadCalibrationProfile, saveCalibrationProfile } from "./core/calibration/calibrationProfile.js";
 import { useCamera } from "./hooks/useCamera.js";
 import { useFaceLandmarker } from "./hooks/useFaceLandmarker.js";
 import { useHandLandmarker } from "./hooks/useHandLandmarker.js";
@@ -18,17 +20,34 @@ function App() {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const handCanvasRef = useRef(null);
-  const visionDataRef = useRef({ face: null, hands: [] });
+  const visionDataRef = useRef({ face: null, faceAt: 0, hands: [], handsAt: 0 });
+  const [calibrationOpen, setCalibrationOpen] = useState(false);
+  const [cameraKey, setCameraKey] = useState("");
+  const [calibrationProfile, setCalibrationProfile] = useState(null);
   const faceResultsRef = useRef(null);
   const handResultsRef = useRef(null);
-  faceResultsRef.current = (landmarks) => { visionDataRef.current.face = landmarks; };
-  handResultsRef.current = (landmarks) => { visionDataRef.current.hands = landmarks; };
+  faceResultsRef.current = (landmarks, at = performance.now()) => { visionDataRef.current.face = landmarks; visionDataRef.current.faceAt = at; };
+  handResultsRef.current = (landmarks, at = performance.now()) => { visionDataRef.current.hands = landmarks; visionDataRef.current.handsAt = at; };
   const { status, error, start, stop } = useCamera(videoRef);
   const isActive = status === "active";
   const isStarting = status === "starting";
   const face = useFaceLandmarker(videoRef, canvasRef, isActive, faceResultsRef);
   const hands = useHandLandmarker(videoRef, handCanvasRef, isActive, handResultsRef);
-  const proximity = useProximityEngine(visionDataRef, isActive);
+  const proximity = useProximityEngine(visionDataRef, isActive, calibrationProfile);
+
+  useEffect(() => {
+    if (!isActive) { setCameraKey(""); setCalibrationProfile(null); setCalibrationOpen(false); return; }
+    const track = videoRef.current?.srcObject?.getVideoTracks?.()[0];
+    if (!track) return;
+    const key = createCameraKey(track.getSettings?.() ?? {}, track.label);
+    setCameraKey(key);
+    setCalibrationProfile(loadCalibrationProfile(key));
+  }, [isActive]);
+
+  function completeCalibration(profile) {
+    try { saveCalibrationProfile(profile); setCalibrationProfile(profile); setCalibrationOpen(false); }
+    catch (error) { console.error("Could not save calibration:", error); }
+  }
 
   const handLabel = hands.status === "loading" ? "Loading model…" : hands.status === "recovering" ? "Recovering tracker…" : hands.status === "error" ? "Unavailable" : hands.status === "ready" ? (hands.count ? `${hands.count} ${hands.count === 1 ? "hand" : "hands"} tracked` : "Searching…") : "Off";
 
@@ -79,6 +98,8 @@ function App() {
 
               <div className="insight-card proximity-card">
                 <div className="activity-head"><div className="insight-label">HAND / FACE PROXIMITY</div><span className={"proximity-state state-" + proximity.status.toLowerCase()}>{proximity.status.replace("_", " ")}</span></div>
+                <div className="calibration-status"><span>{calibrationProfile ? "CAMERA CALIBRATED" : "DEFAULT THRESHOLDS"}</span><button type="button" onClick={() => setCalibrationOpen(value => !value)} disabled={!isActive || proximity.measurements.length === 0}>{calibrationProfile ? "Recalibrate" : "Calibrate"}</button></div>
+                {calibrationOpen && <CalibrationWizard cameraKey={cameraKey} measurements={proximity.measurements} onComplete={completeCalibration} onCancel={() => setCalibrationOpen(false)} />}
                 {proximity.closest ? <>
                   <div className="proximity-primary"><strong>{proximity.closest.finger}</strong><span>closest to</span><strong>{proximity.closest.region}</strong></div>
                   <div className="proximity-distance">{proximity.closest.distance.toFixed(2)} <span>× face width</span></div>

@@ -22,3 +22,5 @@
 .potential-touch-alert strong{color:#ffc0b5;font-size:10px;font-weight:700}
 .potential-touch-alert span{color:#e9d8d2;font-size:9px;text-transform:capitalize}
 .potential-touch-alert small{color:#b79b95;font-size:8px;line-height:1.45}
+
+.calibration-status{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#899487;font:8px "DM Mono",monospace;letter-spacing:.6px}.calibration-status button{padding:6px 9px;border:1px solid #d7f36a45;border-radius:5px;color:#d7f36a;background:#d7f36a0b;font-size:9px}.calibration-status button:disabled{opacity:.4;cursor:not-allowed}

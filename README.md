@@ -1,25 +1,31 @@
 # Habitat
 
-**Mindful by design.** Habitat is a local-first web and desktop application concept that helps users become more aware of unconscious face-touching.
+**Mindful by design.** Habitat is a local-first web application concept that helps users become more aware of unconscious face-touching.
 
-## Current milestone: Temporal Face-Touch Validation
+## Current milestone: Calibrated 2D proximity and temporal validation
 
-- Explicit camera start and stop controls
-- On-device MediaPipe Face Landmarker inference
-- On-device MediaPipe Hand Landmarker inference for up to two hands
-- Face bounding overlay and sampled facial landmark points
-- Hand skeleton overlay with 21 landmarks per detected hand
-- GPU initialization with CPU fallback for both models
-- Controlled inference cadence (face: 15 FPS target; hands: 12 FPS target)
-- Camera/model cleanup when monitoring stops
-- Fingertip-to-facial-region proximity measurements normalized by face width
-- Five fingertip landmarks checked against forehead, nose, cheeks, and chin regions
-- Proximity bands: SAFE, APPROACHING, NEAR_FACE, VERY_NEAR
-- Temporal validation with distance smoothing, hysteresis, and sustained-duration checks
-- One-shot visual potential-touch alerts with a 3-second cooldown and session-only event count
-- No video recording, upload, or cloud processing
+- Explicit camera start and stop controls.
+- On-device MediaPipe Face and Hand Landmarker inference.
+- Face and hand landmark overlays; up to two hands.
+- GPU initialization with CPU fallback.
+- Fingertip-to-region measurements normalized by face width.
+- Six approximate face regions: forehead, nose, left cheek, right cheek, mouth, and chin.
+- Optional per-camera calibration using repeated resting-distance and close-approach samples.
+- Temporal validation with smoothing, hysteresis, identity continuity, and a sustained-duration requirement.
+- One-shot potential-touch alerts, cooldown, and session-only event count.
+- No video recording, upload, or cloud inference.
 
-The proximity engine estimates 2D fingertip-to-face-region distances and normalizes them by face width. Its initial thresholds are heuristic starting points that require real-world calibration. It does **not** classify face-touch events or prove physical skin contact. A fingertip can appear close in the image while being physically in front of or behind the face.
+## Calibration
+
+Start the camera and select **Calibrate** in the proximity panel. Capture five samples at a comfortable resting distance, then five samples while bringing a fingertip close without touching the face. The profile is stored in local browser storage under a camera-specific key. Recalibration is available if the camera or setup changes.
+
+Calibration learns image-space distance bands from the captured examples. It does not estimate 3D depth, model skin geometry, or confirm physical contact. If the safe and close captures are too similar, the profile is rejected rather than silently saving unreliable thresholds.
+
+## Important limitations
+
+The face regions are represented by small groups of MediaPipe Face Mesh landmarks and their centers, not anatomical surface polygons. The engine currently measures 2D image-plane distances. Perspective, head rotation, occlusion, camera placement, and a hand moving in front of or behind the face can all affect the estimate. Alerts are therefore labelled **potential face touch**, never confirmed contact.
+
+Calibration and temporal thresholds are experimental heuristics, not clinically validated measurements. Validate across cameras, lighting, skin tones, hand sizes, and user behaviour before relying on alerts.
 
 ## Stack
 
@@ -35,11 +41,12 @@ npm install
 npm run dev
 ```
 
-The preparation script copies MediaPipe WASM assets locally and downloads the Face and Hand Landmarker models into `public/models` if they are not already present. Camera access requires localhost or HTTPS and explicit browser permission. The first setup needs internet access to fetch the model files; inference subsequently runs locally.
+The preparation script copies MediaPipe WASM assets locally and downloads the Face and Hand Landmarker models into `public/models` if they are not already present. Camera access requires localhost or HTTPS and explicit browser permission. Initial model setup requires internet access; inference subsequently runs locally.
 
-## Production build
+## Production build and tests
 
 ```bash
+npm test
 npm run build
 npm run preview
 ```
@@ -48,23 +55,17 @@ npm run preview
 
 - Camera access starts only after the user presses **Start camera**.
 - Video frames are processed in the browser and are not uploaded or recorded.
-- Models are downloaded during setup; inference itself runs locally.
-- Stopping the camera stops both inference loops and closes both model instances.
+- Calibration profiles are stored in local browser storage. They contain numeric distance thresholds and a camera-derived key, not video or images.
+- Stopping the camera stops inference loops and closes model instances.
+- Event counts are held in memory for the current session only.
 
 ## Roadmap
 
-1. Camera lifecycle and permission handling — complete
-2. Face Landmarker — complete
-3. Hand Landmarker — complete
-4. Face-region mapping and hand-to-face proximity — implemented, experimental
-5. Temporal validation and gentle visual alerts — implemented experimentally
-6. Local event history
-7. Tauri desktop packaging
-
-A webcam-based system can estimate proximity; it cannot reliably prove physical skin contact from 2D landmarks alone. Events will be labelled as potential face touches.
-
-## Temporal validation (experimental)
-
-The current validator starts a candidate when the nearest fingertip is at or below 0.14 face-width units, smooths the distance, and requires the same hand/fingertip to remain within a hysteresis band for at least 450 ms. A sustained reading above 0.20 face-width units, a missing hand, or a long sampling gap cancels the candidate. After an alert, the validator stays latched until the hand is away for 650 ms, then applies a 3-second cooldown.
-
-These values are starting heuristics and need calibration across different cameras, lighting, face sizes, and hand positions. Alerts are labelled **potential face touch**: the 2D camera estimate cannot prove skin contact. Event counts are held in memory for the current camera session only and are cleared when monitoring stops. No frames or event history are uploaded or persisted.
+1. Camera lifecycle and permission handling — complete.
+2. Face Landmarker — complete.
+3. Hand Landmarker — complete.
+4. Six-region fingertip proximity — experimental.
+5. Local camera calibration — experimental.
+6. Temporal validation and gentle visual alerts — experimental.
+7. Local event history.
+8. Tauri desktop packaging.

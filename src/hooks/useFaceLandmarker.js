@@ -35,7 +35,7 @@ export function useFaceLandmarker(videoRef, canvasRef, enabled, resultsRef) {
     if (!enabled) {
       const canvas = canvasRef.current;
       if (canvas) canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
-      if (resultsRef?.current) resultsRef.current(null);
+      if (resultsRef?.current) resultsRef.current(null, performance.now());
       setEngine({ status: "idle", detected: false, error: "" });
       return undefined;
     }
@@ -66,7 +66,7 @@ export function useFaceLandmarker(videoRef, canvasRef, enabled, resultsRef) {
           const landmarks = result.faceLandmarks?.[0] ?? null;
           paintLandmarks(canvasRef.current, video, landmarks);
           const detected = Boolean(landmarks);
-          if (resultsRef?.current) resultsRef.current(landmarks);
+          if (resultsRef?.current) resultsRef.current(landmarks, now);
           setEngine(current => current.detected === detected ? current : { ...current, detected });
         } catch (error) {
           setEngine({ status: "error", detected: false, error: error?.message || "Face detection stopped unexpectedly." });
